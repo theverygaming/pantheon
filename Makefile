@@ -1,4 +1,5 @@
 CXXFILES = src/main.cpp
+CXXFLAGS = -Wall -Wpedantic
 
 OBJS = $(addsuffix .o, $(basename $(CXXFILES)))
 
@@ -9,7 +10,7 @@ pantheon: $(OBJS)
 	$(CXX) -o $@ $(OBJS) $(LDFLAGS)
 
 %.o: %.cpp
-	$(CXX) -I src/ -o $@ -c $< $(CXXFLAGS)
+	$(CXX) -I include/ -o $@ -c $< $(CXXFLAGS)
 
 clean:
 	rm -f pantheon

@@ -1,6 +1,8 @@
 #include <cstdio>
+#include <pantheon/pantheon.h>
 
 int main(int argc, const char **argv) {
-    printf("hello world!\n");
+    Pantheon p;
+    p.run(1000);
     return 0;
 }
