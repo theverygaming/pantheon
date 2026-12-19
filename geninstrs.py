@@ -46,6 +46,9 @@ opcodes = {
     0x7F: ("IFREG", "if (register) start marker"),
     0x7E: ("IF", "if (stack) start marker"),
     0x7A: ("ENDIF", "if end marker"),
+    # I/O
+    0xE0: ("TIN", "one word of text in (8 bits per character, ASCII, zero-padded at the end) (write to reg)"),
+    0xE1: ("TOUT", "one word of text out (8 bits per character, ASCII, zero-padded at the end) (read from reg)"),
 }
 
 # Source - https://stackoverflow.com/a/38745459

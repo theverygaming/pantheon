@@ -45,4 +45,6 @@ enum class PantheonOpcode : uint8_t {
     IFREG = 0x7f, // if (register) start marker
     IF = 0x7e, // if (stack) start marker
     ENDIF = 0x7a, // if end marker
+    TIN = 0xe0, // one word of text in (8 bits per character, ASCII, zero-padded at the end) (write to reg)
+    TOUT = 0xe1, // one word of text out (8 bits per character, ASCII, zero-padded at the end) (read from reg)
 };
