@@ -48,12 +48,12 @@ private:
     };
 
     std::map<unsigned int, std::vector<struct instr>> funcs;
-    std::map<uint16_t, word_t[]> memshort; // the key is a page index, and each page contains .
+    std::map<uint16_t, word_t[1024]> memshort; // the key is a page index, and each page contains 1024 words.
     // TODO: long-term memory, probably based on a 64-bit key that is matched by similarity, so the _closest_ match is returned. We could even tell the VM how close the match was...
-    std::vector<word_t> stack_value;
+    std::vector<word_t> stack_value; // value stack. Local to each function (cannot be popped/peeked beyond the point it was at at function entry)
     std::vector<word_t> stack_value_args; // argument stack. All contents are pushed to the normal value stack on a call. Cleared on return.
     std::vector<word_t> stack_value_return; // return stack. All contents are pushed to the normal value stack on a return. Cleared on call.
-    std::vector<std::pair<struct func_ref, size_t>> stack_call; // function ref and top of stack at call time. The stack cannot be popped
+    std::vector<std::pair<struct func_ref, size_t>> stack_call; // function ref and top of stack at call time. The stack cannot be touched by anything beyond call/return instrs
 
     struct {
         std::vector<struct instr> *func;
