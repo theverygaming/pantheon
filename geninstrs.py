@@ -13,7 +13,7 @@ opcodes = {
     0x14: ("POP", "value stack pop -> reg"),
     0x1C: ("PEEKIMM", "value stack read (with imm offset) -> reg"),
     0x1D: ("PEEKREG", "value stack read (with reg offset) -> reg"),
-    0x1F: ("PUSHCALL", "reg -> function arg stack push"),
+    0x1F: ("PUSHARG", "reg -> function arg stack push"),
     0x1E: ("PUSHRETURN", "reg -> return value stack push"),
     # basic math and logic operations
     0x30: ("ADD", None),

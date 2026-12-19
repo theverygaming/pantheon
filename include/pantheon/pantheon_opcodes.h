@@ -14,7 +14,7 @@ enum class PantheonOpcode : uint8_t {
     POP = 0x14, // value stack pop -> reg
     PEEKIMM = 0x1c, // value stack read (with imm offset) -> reg
     PEEKREG = 0x1d, // value stack read (with reg offset) -> reg
-    PUSHCALL = 0x1f, // reg -> function arg stack push
+    PUSHARG = 0x1f, // reg -> function arg stack push
     PUSHRETURN = 0x1e, // reg -> return value stack push
     ADD = 0x30,
     SUB = 0x31,
