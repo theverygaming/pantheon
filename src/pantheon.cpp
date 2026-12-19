@@ -1,1 +1,198 @@
+#include <cstdlib>
+#include <cstring>
 #include <pantheon/pantheon.h>
+
+Pantheon::Pantheon() {
+    erase_and_randomize();
+    reset();
+}
+
+void Pantheon::reset() {
+    to_entry();
+    memset(exec_state.regs, 0, sizeof(exec_state.regs));
+}
+
+void Pantheon::to_entry() {
+    // since funcs is ordered by key, we start off with the lowest key as entry.
+    exec_state.func = &funcs.begin()->second;
+    exec_state.ip = 0;
+}
+
+void Pantheon::erase_and_randomize() {
+    funcs.clear();
+    int nfuncs = (rand() % 10) + 1;
+    for (int i = 0; i < nfuncs; i++) {
+        funcs[i] = {};
+        int ninstrs = rand() % 1000;
+        for (int j = 0; j < ninstrs; j++) {
+            struct instr inst;
+            for (size_t k = 0; k < sizeof(inst); k++) {
+                ((unsigned char *)&inst)[k] = rand();
+            }
+            funcs[i].push_back(inst);
+        }
+    }
+}
+
+unsigned long Pantheon::run(unsigned long n) {
+    for (; n > 0; n--) {
+        // can we read the next instr?
+        if (exec_state.ip >= exec_state.func->size()) {
+            break;
+        }
+        struct instr *inst = &(*exec_state.func)[exec_state.ip];
+#pragma GCC diagnostic push
+#pragma GCC diagnostic warning "-Wswitch-enum"
+        switch (inst->opc) {
+            case PantheonOpcode::MOV: {
+                exec_state.regs[get_reg(inst->arg.reg2x.rega)] = exec_state.regs[get_reg(inst->arg.reg2x.regb)];
+                break;
+            }
+            case PantheonOpcode::MOVIMM: {
+                exec_state.regs[get_reg(inst->arg.reg1ximm.reg)] = inst->arg.reg1ximm.imm;
+                break;
+            }
+            case PantheonOpcode::STORE: {
+                auto val = value_pop();
+                if (val.has_value()) {
+                    memshort_write(exec_state.regs[get_reg(inst->arg.reg2x.rega)], exec_state.regs[get_reg(inst->arg.reg2x.regb)], val.value());
+                }
+                break;
+            }
+            case PantheonOpcode::STOREREG: {
+                memshort_write(exec_state.regs[get_reg(inst->arg.reg3x.rega)], exec_state.regs[get_reg(inst->arg.reg3x.regb)], exec_state.regs[get_reg(inst->arg.reg3x.regc)]);
+                break;
+            }
+            case PantheonOpcode::LOAD: {
+                auto val = memshort_read(exec_state.regs[get_reg(inst->arg.reg2x.rega)], exec_state.regs[get_reg(inst->arg.reg2x.regb)]);
+                if (val.has_value()) {
+                    value_push(val.value());
+                }
+                break;
+            }
+            case PantheonOpcode::LOADREG: {
+                auto val = memshort_read(exec_state.regs[get_reg(inst->arg.reg3x.rega)], exec_state.regs[get_reg(inst->arg.reg3x.regb)]);
+                if (val.has_value()) {
+                    exec_state.regs[get_reg(inst->arg.reg3x.regc)] = val.value();
+                }
+                break;
+            }
+            case PantheonOpcode::PUSH: {
+                value_push(exec_state.regs[get_reg(inst->arg.reg1x)]);
+                break;
+            }
+            case PantheonOpcode::POP: {
+                auto val = value_pop();
+                if (val.has_value()) {
+                    exec_state.regs[get_reg(inst->arg.reg1x)] = val.value();
+                }
+                break;
+            }
+            case PantheonOpcode::PEEKIMM: {
+                auto val = value_peek(inst->arg.reg1ximm.imm);
+                if (val.has_value()) {
+                    exec_state.regs[get_reg(inst->arg.reg1ximm.reg)] = val.value();
+                }
+                break;
+            }
+            case PantheonOpcode::PEEKREG: {
+                auto val = value_peek(exec_state.regs[get_reg(inst->arg.reg2x.rega)]);
+                if (val.has_value()) {
+                    exec_state.regs[get_reg(inst->arg.reg2x.regb)] = val.value();
+                }
+                break;
+            }
+            case PantheonOpcode::PUSHARG: {
+                args_push(exec_state.regs[get_reg(inst->arg.reg1x)]);
+                break;
+            }
+            case PantheonOpcode::PUSHRETURN: {
+                return_push(exec_state.regs[get_reg(inst->arg.reg1x)]);
+                break;
+            }
+            case PantheonOpcode::NOP: // fallthrough
+            // anything else is NOP
+            default: {}
+        }
+#pragma GCC diagnostic pop
+        exec_state.ip++;
+    }
+    return n;
+}
+
+size_t Pantheon::get_value_stack_base_offset() {
+    if (stack_call.size() == 0) {
+        return 0;
+    }
+    return stack_call.back().second;
+}
+
+std::optional<Pantheon::word_t> Pantheon::value_pop() {
+    size_t base = get_value_stack_base_offset();
+    if (stack_value.size() == base) {
+        return {};
+    }
+    word_t back = stack_value.back();
+    stack_value.pop_back();
+    return back;
+}
+
+std::optional<Pantheon::word_t> Pantheon::value_peek(Pantheon::word_t offset) {
+    if (offset > max_value_stack_depth_per_call) {
+        return {};
+    }
+    size_t base = get_value_stack_base_offset();
+    ssize_t base_offs = ((ssize_t)(stack_value.size() - base) - 1) - offset;
+    if (base_offs < 0) {
+        return {};
+    }
+    return stack_value[base+base_offs];
+}
+
+void Pantheon::value_push(Pantheon::word_t word) {
+    size_t base = get_value_stack_base_offset();
+    if (stack_value.size() - base >= max_value_stack_depth_per_call) {
+        return;
+    }
+    stack_value.push_back(word);
+}
+
+void Pantheon::args_push(Pantheon::word_t word) {
+    if (stack_args.size() >= max_args_stack_depth) {
+        return;
+    }
+    stack_args.push_back(word);
+}
+
+void Pantheon::return_push(Pantheon::word_t word) {
+    if (stack_return.size() >= max_return_stack_depth) {
+        return;
+    }
+    stack_return.push_back(word);
+}
+
+std::optional<Pantheon::word_t> Pantheon::memshort_read(Pantheon::word_t addr, Pantheon::word_t offset) {
+    if (addr >= mem_page_max) {
+        return {};
+    }
+    if (offset >= mem_word_count_per_page) {
+        return {};
+    }
+    auto it = memshort.find(addr);
+    if (it != memshort.end()) {
+        return it->second[offset];
+    }
+    // on random reads we don't insert anything. Newly inserted stuff is always zeroed so we can safely return zero!
+    return 0;
+}
+
+void Pantheon::memshort_write(Pantheon::word_t addr, Pantheon::word_t offset, Pantheon::word_t value) {
+    if (addr >= mem_page_max) {
+        return;
+    }
+    if (offset >= mem_word_count_per_page) {
+        return;
+    }
+    // if it doesn't exist already will add the key and zeroed array (and then set our element), if it does will just set the array element!
+    memshort[addr][offset] = value;
+}

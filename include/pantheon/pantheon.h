@@ -4,31 +4,24 @@
 #include <algorithm>
 #include <cstdint>
 #include <utility>
+#include <array>
+#include <optional>
 #include <pantheon/pantheon_opcodes.h>
 
 class Pantheon {
 public:
-    Pantheon() {
-        erase_and_randomize();
-        reset();
-    }
+    Pantheon();
 
-    void reset() {
-        to_entry();
-    }
+    void reset();
 
-    void erase_and_randomize() {
-        funcs.clear();
-    }
+    void erase_and_randomize();
 
-    void run(unsigned long n) {
-        for (; n > 0; n--) {
-            
-        }
-    }
+    // if this returns != 0 the VM got stuck (with return value of n given instructions remaining).
+    unsigned long run(unsigned long n);
 private:
+    static const size_t word_size_bits = 64;
     typedef uint64_t word_t;
-    
+
     struct func_ref {
         unsigned int func;
         size_t ip;
@@ -37,32 +30,63 @@ private:
     struct instr {
         PantheonOpcode opc;
         union {
-            uint8_t x;
-            uint16_t y;
+            uint8_t reg1x;
             struct {
-                uint16_t a;
-                uint16_t b;
-            } argsx;
-            struct func_ref fnref;
+                uint8_t rega;
+                uint8_t regb;
+            } reg2x;
+            struct {
+                uint8_t rega;
+                uint8_t regb;
+                uint8_t regc;
+            } reg3x;
+            struct {
+                uint8_t reg;
+                word_t imm;
+            } reg1ximm;
         } arg;
     };
 
     std::map<unsigned int, std::vector<struct instr>> funcs;
-    std::map<uint16_t, word_t[1024]> memshort; // the key is a page index, and each page contains 1024 words.
-    // TODO: long-term memory, probably based on a 64-bit key that is matched by similarity, so the _closest_ match is returned. We could even tell the VM how close the match was...
-    std::vector<word_t> stack_value; // value stack. Local to each function (cannot be popped/peeked beyond the point it was at at function entry)
-    std::vector<word_t> stack_value_args; // argument stack. All contents are pushed to the normal value stack on a call. Cleared on return.
-    std::vector<word_t> stack_value_return; // return stack. All contents are pushed to the normal value stack on a return. Cleared on call.
-    std::vector<std::pair<struct func_ref, size_t>> stack_call; // function ref and top of stack at call time. The stack cannot be touched by anything beyond call/return instrs
+
+    static const size_t n_regs = 8;
+    static const size_t max_call_depth = 1000;
+    static const size_t max_value_stack_depth_per_call = 1000;
+    static const size_t max_args_stack_depth = 10;
+    static const size_t max_return_stack_depth = 10;
+
+    inline size_t get_reg(uint8_t regn) {
+        return regn % n_regs;
+    }
 
     struct {
         std::vector<struct instr> *func;
         size_t ip;
+        word_t regs[n_regs];
     } exec_state;
 
-    void to_entry() {
-        // since funcs is ordered by key, we start off with the lowest key as entry.
-        exec_state.func = &funcs.begin()->second;
-        exec_state.ip = 0;
-    }
+    void to_entry();
+
+    size_t get_value_stack_base_offset();
+
+    std::vector<word_t> stack_value; // value stack. Local to each function (cannot be popped/peeked beyond the point it was at at function entry)
+    std::optional<word_t> value_pop();
+    std::optional<word_t> value_peek(word_t offset);
+    void value_push(word_t word);
+
+    std::vector<word_t> stack_args; // argument stack. All contents are pushed to the normal value stack on a call. Cleared on return.
+    void args_push(word_t word);
+
+    std::vector<word_t> stack_return; // return stack. All contents are pushed to the normal value stack on a return. Cleared on call.
+    void return_push(word_t word);
+
+    std::vector<std::pair<struct func_ref, size_t>> stack_call; // function ref and top of stack at call time. The stack cannot be touched by anything beyond call/return instrs
+
+    static const size_t mem_page_max = UINT16_MAX;
+    static const size_t mem_word_count_per_page = 1024;
+    std::map<uint16_t, std::array<word_t, mem_word_count_per_page>> memshort; // the key is a page index, and each page contains mem_word_count_per_page words.
+    std::optional<Pantheon::word_t> memshort_read(word_t addr, word_t offset);
+    void memshort_write(word_t addr, word_t offset, word_t value);
+
+    // TODO: long-term memory, probably based on a 64-bit key that is matched by similarity, so the _closest_ match is returned. We could even tell the VM how close the match was...
 };

@@ -1,4 +1,4 @@
-CXXFILES = src/main.cpp
+CXXFILES = src/main.cpp src/pantheon.cpp
 CXXFLAGS = -Wall -Wpedantic
 
 OBJS = $(addsuffix .o, $(basename $(CXXFILES)))
