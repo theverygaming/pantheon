@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <utility>
+#include <pantheon/pantheon_opcodes.h>
 
 class Pantheon {
 public:
@@ -32,25 +33,9 @@ private:
         unsigned int func;
         size_t ip;
     };
-    
-    // for fast evolution, opcodes start small. We can just expand with zero problems later if we run out!
-    enum class Opcode : uint8_t {
-        // FIXME: an opcode matrix would be cool. Something that would be favored by single-bit mutation (e.g. a math operation stays a math operation most of the time)
-        // anything not defined here (invalid instructions) are also NOP
-        NOP = 0x00,
-        // moves (regs, mem, stacks...)
-        MOV = 0x00, // reg -> reg move
-        MOVIMM = 0x00, // imm -> reg move
-        // calls & jumps
-        CALLIMM = 0x00,
-        CALLREG = 0x00,
-        RETURN = 0x00,
-        JMPIMM = 0x00, // jump to immediate
-        JMPR = 0x00, // jump to address from reg
-    };
 
     struct instr {
-        Opcode opc;
+        PantheonOpcode opc;
         union {
             uint8_t x;
             uint16_t y;
