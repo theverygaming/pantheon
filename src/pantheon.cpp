@@ -225,6 +225,20 @@ unsigned long Pantheon::run(unsigned long n) {
                 }
                 break;
             }
+            case PantheonOpcode::JMPIMM: {
+                if (exec_state.func->size() > inst->arg.imm1x) {
+                    exec_state.ip = inst->arg.imm1x;
+                    continue; // skip the ip increment below
+                }
+                break;
+            }
+            case PantheonOpcode::JMPREG: {
+                if (exec_state.func->size() > exec_state.regs[get_reg(inst->arg.reg1x)]) {
+                    exec_state.ip = exec_state.regs[get_reg(inst->arg.reg1x)];
+                    continue; // skip the ip increment below
+                }
+                break;
+            }
             case PantheonOpcode::NOP: // fallthrough
             // anything else is NOP
             default: {}
