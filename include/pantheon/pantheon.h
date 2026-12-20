@@ -6,6 +6,8 @@
 #include <utility>
 #include <array>
 #include <optional>
+#include <string>
+#include <queue>
 #include <pantheon/pantheon_opcodes.h>
 
 class Pantheon {
@@ -15,6 +17,9 @@ public:
     void reset();
 
     void erase_and_randomize();
+
+    void text_in(const char *in);
+    std::string text_out();
 
     // if this returns != 0 the VM got stuck (with return value of n given instructions remaining).
     unsigned long run(unsigned long n);
@@ -95,4 +100,7 @@ private:
     // TODO: long-term memory, probably based on a 64-bit key that is matched by similarity, so the _closest_ match is returned. We could even tell the VM how close the match was...
 
     std::optional<size_t> find_closest_opcode(PantheonOpcode opc, bool forward);
+
+    std::queue<char> buf_text_in;
+    std::string buf_text_out;
 };

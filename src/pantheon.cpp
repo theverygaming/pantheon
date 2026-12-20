@@ -40,6 +40,19 @@ void Pantheon::erase_and_randomize() {
     reset();
 }
 
+void Pantheon::text_in(const char *in) {
+    while (*in) {
+        buf_text_in.push(*in);
+        in++;
+    }
+}
+
+std::string Pantheon::text_out() {
+    std::string ret = buf_text_out;
+    buf_text_out.clear();
+    return ret;
+}
+
 unsigned long Pantheon::run(unsigned long n) {
     for (; n > 0; n--) {
         // can we read the next instr?
@@ -313,6 +326,27 @@ unsigned long Pantheon::run(unsigned long n) {
             }
             case PantheonOpcode::ENDIF: {
                 // nothing to do.
+                break;
+            }
+            case PantheonOpcode::TIN: {
+                word_t val = 0;
+                for (size_t i = 0; !buf_text_in.empty() && i < word_bits; i += 8) {
+                    word_t x = buf_text_in.front();
+                    buf_text_in.pop();
+                    val |= x << i;
+                }
+                exec_state.regs[get_reg(inst->arg.reg1x)] = val;
+                break;
+            }
+            case PantheonOpcode::TOUT: {
+                word_t val = exec_state.regs[get_reg(inst->arg.reg1x)];
+                for (size_t i = 0; i < word_bits; i += 8) {
+                    char c = (val >> i) & 0xFF;
+                    if (c == 0) {
+                        break;
+                    }
+                    buf_text_out.push_back(c);
+                }
                 break;
             }
             case PantheonOpcode::NOP: // fallthrough
