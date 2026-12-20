@@ -4,12 +4,16 @@
 
 Pantheon::Pantheon() {
     erase_and_randomize();
-    reset();
 }
 
 void Pantheon::reset() {
     to_entry();
     memset(exec_state.regs, 0, sizeof(exec_state.regs));
+    stack_value.clear();
+    stack_args.clear();
+    stack_return.clear();
+    stack_call.clear();
+    memshort.clear();
 }
 
 void Pantheon::to_entry() {
@@ -32,6 +36,8 @@ void Pantheon::erase_and_randomize() {
             funcs[i].push_back(inst);
         }
     }
+
+    reset();
 }
 
 unsigned long Pantheon::run(unsigned long n) {
