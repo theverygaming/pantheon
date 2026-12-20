@@ -207,6 +207,24 @@ unsigned long Pantheon::run(unsigned long n) {
                 }
                 break;
             }
+            case PantheonOpcode::CALLIMM: {
+                if (do_call(inst->arg.imm1x)) {
+                    continue; // skip the ip increment below
+                }
+                break;
+            }
+            case PantheonOpcode::CALLREG: {
+                if (do_call(exec_state.regs[get_reg(inst->arg.reg1x)])) {
+                    continue; // skip the ip increment below
+                }
+                break;
+            }
+            case PantheonOpcode::RETURN: {
+                if (do_return()) {
+                    continue; // skip the ip increment below
+                }
+                break;
+            }
             case PantheonOpcode::NOP: // fallthrough
             // anything else is NOP
             default: {}
@@ -266,6 +284,50 @@ void Pantheon::return_push(Pantheon::word_t word) {
         return;
     }
     stack_return.push_back(word);
+}
+
+bool Pantheon::do_call(word_t func) {
+    if (stack_call.size() == max_call_depth) {
+        return false;
+    }
+
+    auto it = funcs.find(func);
+    if (it == funcs.end()) {
+        return false;
+    }
+
+    stack_call.push_back({
+        {exec_state.func, exec_state.ip},
+        stack_value.size(),
+    });
+
+    exec_state.func = &it->second;
+    exec_state.ip = 0;
+
+    for (size_t i = 0; i < stack_args.size(); i++) {
+        value_push(stack_args[i]);
+    }
+    stack_args.clear();
+    stack_return.clear();
+    return true;
+}
+
+bool Pantheon::do_return() {
+    if (stack_call.size() == 0) {
+        return false;
+    }
+
+    exec_state.func = stack_call.back().first.func;
+    exec_state.ip = stack_call.back().first.ip;
+    stack_value.resize(stack_call.back().second);
+    stack_call.pop_back();
+
+    for (size_t i = 0; i < stack_return.size(); i++) {
+        value_push(stack_return[i]);
+    }
+    stack_return.clear();
+    stack_args.clear();
+    return true;
 }
 
 std::optional<Pantheon::word_t> Pantheon::memshort_read(Pantheon::word_t addr, Pantheon::word_t offset) {

@@ -23,14 +23,10 @@ private:
     typedef uint64_t word_t;
     typedef int64_t sword_t;
 
-    struct func_ref {
-        unsigned int func;
-        size_t ip;
-    };
-
     struct instr {
         PantheonOpcode opc;
         union {
+            word_t imm1x;
             uint8_t reg1x;
             struct {
                 uint8_t rega;
@@ -46,6 +42,11 @@ private:
                 word_t imm;
             } reg1ximm;
         } arg;
+    };
+
+    struct func_ref {
+        std::vector<struct instr> *func;
+        size_t ip;
     };
 
     std::map<unsigned int, std::vector<struct instr>> funcs;
@@ -82,6 +83,8 @@ private:
     void return_push(word_t word);
 
     std::vector<std::pair<struct func_ref, size_t>> stack_call; // function ref and top of stack at call time. The stack cannot be touched by anything beyond call/return instrs
+    bool do_call(word_t func);
+    bool do_return();
 
     static const size_t mem_page_max = UINT16_MAX;
     static const size_t mem_word_count_per_page = 1024;
