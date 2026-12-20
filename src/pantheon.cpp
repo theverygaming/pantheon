@@ -253,7 +253,7 @@ unsigned long Pantheon::run(unsigned long n) {
                 if (exec_state.regs[get_reg(inst->arg.reg1x)] == 0) {
                     auto ip = find_closest_opcode(PantheonOpcode::ENDLOOP, true);
                     if (ip.has_value()) {
-                        exec_state.ip = ip.value() + 1; // (skip the ENDLOOP)
+                        exec_state.ip = ip.value() + 1; // (skip the ENDLOOP, we don't wanna continue looping!)
                         continue; // skip the ip increment below
                     }
                     // no end? oh well! Execute the loop again
@@ -265,7 +265,7 @@ unsigned long Pantheon::run(unsigned long n) {
             case PantheonOpcode::BREAK: {
                 auto ip = find_closest_opcode(PantheonOpcode::ENDLOOP, true);
                 if (ip.has_value()) {
-                    exec_state.ip = ip.value() + 1; // (skip the ENDLOOP)
+                    exec_state.ip = ip.value() + 1; // (skip the ENDLOOP, we don't wanna continue looping!)
                     continue; // skip the ip increment below
                 }
                 // no end? oh well! Execute the loop again
@@ -284,6 +284,35 @@ unsigned long Pantheon::run(unsigned long n) {
                     continue; // skip the ip increment below
                 }
                 // no loop? whatever, just go on
+                break;
+            }
+            case PantheonOpcode::IF: {
+                auto val = value_pop();
+                if (val.has_value() && val.value() != 0) {
+                    break;
+                }
+                auto ip = find_closest_opcode(PantheonOpcode::ENDIF, true);
+                if (ip.has_value()) {
+                    exec_state.ip = ip.value() + 1; // (skip the ENDIF, it does nothing anyway)
+                    continue; // skip the ip increment below
+                }
+                // no endif? oh well! We'll just continue execution then!
+                break;
+            }
+            case PantheonOpcode::IFREG: {
+                if (exec_state.regs[get_reg(inst->arg.reg1x)] != 0) {
+                    break;
+                }
+                auto ip = find_closest_opcode(PantheonOpcode::ENDIF, true);
+                if (ip.has_value()) {
+                    exec_state.ip = ip.value() + 1; // (skip the ENDIF, it does nothing anyway)
+                    continue; // skip the ip increment below
+                }
+                // no endif? oh well! We'll just continue execution then!
+                break;
+            }
+            case PantheonOpcode::ENDIF: {
+                // nothing to do.
                 break;
             }
             case PantheonOpcode::NOP: // fallthrough
