@@ -32,6 +32,7 @@ enum class PantheonOpcode : uint8_t {
     SHL = 0x3b,
     SHR = 0x39,
     SAR = 0x38,
+    MOD = 0x22,
     CALLIMM = 0x70, // call immediate
     CALLREG = 0x71, // call from reg
     RETURN = 0x73,

@@ -32,6 +32,7 @@ opcodes = {
     0x3B: ("SHL", None),
     0x39: ("SHR", None),
     0x38: ("SAR", None),
+    0x22: ("MOD", None),
     # control flow
     0x70: ("CALLIMM", "call immediate"),
     0x71: ("CALLREG", "call from reg"),

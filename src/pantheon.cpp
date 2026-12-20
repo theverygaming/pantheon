@@ -199,6 +199,14 @@ unsigned long Pantheon::run(unsigned long n) {
                 exec_state.regs[get_reg(inst->arg.reg3x.regc)] = (sword_t)exec_state.regs[get_reg(inst->arg.reg3x.rega)] >> n;
                 break;
             }
+            case PantheonOpcode::MOD: {
+                if (exec_state.regs[get_reg(inst->arg.reg3x.regb)] != 0) {
+                    exec_state.regs[get_reg(inst->arg.reg3x.regc)] = exec_state.regs[get_reg(inst->arg.reg3x.rega)] % exec_state.regs[get_reg(inst->arg.reg3x.regb)];
+                } else {
+                    exec_state.regs[get_reg(inst->arg.reg3x.regc)] = 0;
+                }
+                break;
+            }
             case PantheonOpcode::NOP: // fallthrough
             // anything else is NOP
             default: {}
