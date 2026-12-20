@@ -245,6 +245,47 @@ unsigned long Pantheon::run(unsigned long n) {
                 }
                 break;
             }
+            case PantheonOpcode::LOOPINF: {
+                // nothing to do here (this is pretty much just a marker). We always enter the loop
+                break;
+            }
+            case PantheonOpcode::LOOPREG: {
+                if (exec_state.regs[get_reg(inst->arg.reg1x)] == 0) {
+                    auto ip = find_closest_opcode(PantheonOpcode::ENDLOOP, true);
+                    if (ip.has_value()) {
+                        exec_state.ip = ip.value() + 1; // (skip the ENDLOOP)
+                        continue; // skip the ip increment below
+                    }
+                    // no end? oh well! Execute the loop again
+                    break;
+                }
+                exec_state.regs[get_reg(inst->arg.reg1x)]--;
+                break;
+            }
+            case PantheonOpcode::BREAK: {
+                auto ip = find_closest_opcode(PantheonOpcode::ENDLOOP, true);
+                if (ip.has_value()) {
+                    exec_state.ip = ip.value() + 1; // (skip the ENDLOOP)
+                    continue; // skip the ip increment below
+                }
+                // no end? oh well! Execute the loop again
+                break;
+            }
+            case PantheonOpcode::CONTINUE: // fallthrough
+            case PantheonOpcode::ENDLOOP: {
+                auto ip = find_closest_opcode(PantheonOpcode::LOOPINF, false);
+                if (ip.has_value()) {
+                    exec_state.ip = ip.value();
+                    continue; // skip the ip increment below
+                }
+                ip = find_closest_opcode(PantheonOpcode::LOOPREG, false);
+                if (ip.has_value()) {
+                    exec_state.ip = ip.value();
+                    continue; // skip the ip increment below
+                }
+                // no loop? whatever, just go on
+                break;
+            }
             case PantheonOpcode::NOP: // fallthrough
             // anything else is NOP
             default: {}
@@ -374,4 +415,15 @@ void Pantheon::memshort_write(Pantheon::word_t addr, Pantheon::word_t offset, Pa
     }
     // if it doesn't exist already will add the key and zeroed array (and then set our element), if it does will just set the array element!
     memshort[addr][offset] = value;
+}
+
+std::optional<size_t> Pantheon::find_closest_opcode(PantheonOpcode opc, bool forward) {
+    int inc = forward ? 1 : -1;
+    // NOTE: this works perfectly well even if i becomes -1 since that'll be a large unsigned value which the i < size check will catch :)
+    for (size_t i = exec_state.ip; i < exec_state.func->size(); i += inc) {
+        if ((*exec_state.func)[i].opc == opc) {
+            return i;
+        }
+    }
+    return {};
 }

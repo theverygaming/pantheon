@@ -93,4 +93,6 @@ private:
     void memshort_write(word_t addr, word_t offset, word_t value);
 
     // TODO: long-term memory, probably based on a 64-bit key that is matched by similarity, so the _closest_ match is returned. We could even tell the VM how close the match was...
+
+    std::optional<size_t> find_closest_opcode(PantheonOpcode opc, bool forward);
 };
