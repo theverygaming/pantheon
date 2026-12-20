@@ -89,7 +89,7 @@ private:
     static const size_t mem_page_max = UINT16_MAX;
     static const size_t mem_word_count_per_page = 1024;
     std::map<uint16_t, std::array<word_t, mem_word_count_per_page>> memshort; // the key is a page index, and each page contains mem_word_count_per_page words.
-    std::optional<Pantheon::word_t> memshort_read(word_t addr, word_t offset);
+    std::optional<word_t> memshort_read(word_t addr, word_t offset);
     void memshort_write(word_t addr, word_t offset, word_t value);
 
     // TODO: long-term memory, probably based on a 64-bit key that is matched by similarity, so the _closest_ match is returned. We could even tell the VM how close the match was...
