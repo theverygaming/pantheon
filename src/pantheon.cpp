@@ -27,7 +27,7 @@ void Pantheon::erase_and_randomize() {
     int nfuncs = (rand() % 10) + 1;
     for (int i = 0; i < nfuncs; i++) {
         funcs[i] = {};
-        int ninstrs = rand() % 1000;
+        int ninstrs = (rand() % 1000) + 1;
         for (int j = 0; j < ninstrs; j++) {
             struct instr inst;
             for (size_t k = 0; k < sizeof(inst); k++) {
