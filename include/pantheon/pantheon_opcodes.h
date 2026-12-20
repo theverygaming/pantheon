@@ -37,8 +37,8 @@ enum class PantheonOpcode : uint8_t {
     CALLREG = 0x71, // call from reg
     RETURN = 0x73,
     JMPIMM = 0x72, // jump to immediate
-    JMPR = 0x76, // jump to address from reg
-    LOOPI = 0x77, // infinite loop start marker
+    JMPREG = 0x76, // jump to address from reg
+    LOOPINF = 0x77, // infinite loop start marker
     LOOPREG = 0x75, // register loop start marker
     BREAK = 0x74, // break out of closest loop
     CONTINUE = 0x7c, // go back to start of closest loop
