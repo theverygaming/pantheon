@@ -19,8 +19,9 @@ public:
     // if this returns != 0 the VM got stuck (with return value of n given instructions remaining).
     unsigned long run(unsigned long n);
 private:
-    static const size_t word_size_bits = 64;
+    static const size_t word_bits = 64;
     typedef uint64_t word_t;
+    typedef int64_t sword_t;
 
     struct func_ref {
         unsigned int func;

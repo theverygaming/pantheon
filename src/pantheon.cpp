@@ -110,6 +110,95 @@ unsigned long Pantheon::run(unsigned long n) {
                 return_push(exec_state.regs[get_reg(inst->arg.reg1x)]);
                 break;
             }
+            case PantheonOpcode::ADD: {
+                exec_state.regs[get_reg(inst->arg.reg3x.regc)] = exec_state.regs[get_reg(inst->arg.reg3x.rega)] + exec_state.regs[get_reg(inst->arg.reg3x.regb)];
+                break;
+            }
+            case PantheonOpcode::SUB: {
+                exec_state.regs[get_reg(inst->arg.reg3x.regc)] = exec_state.regs[get_reg(inst->arg.reg3x.rega)] - exec_state.regs[get_reg(inst->arg.reg3x.regb)];
+                break;
+            }
+            case PantheonOpcode::MUL: {
+                exec_state.regs[get_reg(inst->arg.reg3x.regc)] = exec_state.regs[get_reg(inst->arg.reg3x.rega)] * exec_state.regs[get_reg(inst->arg.reg3x.regb)];
+                break;
+            }
+            case PantheonOpcode::DIV: {
+                if (exec_state.regs[get_reg(inst->arg.reg3x.regb)] != 0) {
+                    exec_state.regs[get_reg(inst->arg.reg3x.regc)] = exec_state.regs[get_reg(inst->arg.reg3x.rega)] / exec_state.regs[get_reg(inst->arg.reg3x.regb)];
+                } else {
+                    exec_state.regs[get_reg(inst->arg.reg3x.regc)] = 0;
+                }
+                break;
+            }
+            case PantheonOpcode::AND: {
+                exec_state.regs[get_reg(inst->arg.reg3x.regc)] = exec_state.regs[get_reg(inst->arg.reg3x.rega)] & exec_state.regs[get_reg(inst->arg.reg3x.regb)];
+                break;
+            }
+            case PantheonOpcode::OR: {
+                exec_state.regs[get_reg(inst->arg.reg3x.regc)] = exec_state.regs[get_reg(inst->arg.reg3x.rega)] | exec_state.regs[get_reg(inst->arg.reg3x.regb)];
+                break;
+            }
+            case PantheonOpcode::NOT: {
+                exec_state.regs[get_reg(inst->arg.reg2x.regb)] = ~exec_state.regs[get_reg(inst->arg.reg2x.rega)];
+                break;
+            }
+            case PantheonOpcode::NAND: {
+                exec_state.regs[get_reg(inst->arg.reg3x.regc)] = ~(exec_state.regs[get_reg(inst->arg.reg3x.rega)] & exec_state.regs[get_reg(inst->arg.reg3x.regb)]);
+                break;
+            }
+            case PantheonOpcode::NOR: {
+                exec_state.regs[get_reg(inst->arg.reg3x.regc)] = ~(exec_state.regs[get_reg(inst->arg.reg3x.rega)] | exec_state.regs[get_reg(inst->arg.reg3x.regb)]);
+                break;
+            }
+            case PantheonOpcode::XOR: {
+                exec_state.regs[get_reg(inst->arg.reg3x.regc)] = exec_state.regs[get_reg(inst->arg.reg3x.rega)] ^ exec_state.regs[get_reg(inst->arg.reg3x.regb)];
+                break;
+            }
+            case PantheonOpcode::XNOR: {
+                exec_state.regs[get_reg(inst->arg.reg3x.regc)] = ~(exec_state.regs[get_reg(inst->arg.reg3x.rega)] ^ exec_state.regs[get_reg(inst->arg.reg3x.regb)]);
+                break;
+            }
+            case PantheonOpcode::ROTL: {
+                word_t value = exec_state.regs[get_reg(inst->arg.reg3x.rega)];
+                word_t n = exec_state.regs[get_reg(inst->arg.reg3x.regb)] % word_bits;
+                // Source - https://stackoverflow.com/a/10134877
+                // Posted by Eric J., modified by community. See post 'Timeline' for change history
+                // Retrieved 2026-12-20, License - CC BY-SA 3.0
+                if ((n &= word_bits - 1) == 0) {
+                    exec_state.regs[get_reg(inst->arg.reg3x.regc)] = value;
+                } else {
+                    exec_state.regs[get_reg(inst->arg.reg3x.regc)] = (value << n) | (value >> (word_bits - n));
+                }
+                break;
+            }
+            case PantheonOpcode::ROTR: {
+                word_t value = exec_state.regs[get_reg(inst->arg.reg3x.rega)];
+                word_t n = exec_state.regs[get_reg(inst->arg.reg3x.regb)] % word_bits;
+                // Source - https://stackoverflow.com/a/10134877
+                // Posted by Eric J., modified by community. See post 'Timeline' for change history
+                // Retrieved 2026-12-20, License - CC BY-SA 3.0
+                if ((n &= word_bits - 1) == 0) {
+                    exec_state.regs[get_reg(inst->arg.reg3x.regc)] = value;
+                } else {
+                    exec_state.regs[get_reg(inst->arg.reg3x.regc)] = (value >> n) | (value << (word_bits - n));
+                }
+                break;
+            }
+            case PantheonOpcode::SHL: {
+                word_t n = exec_state.regs[get_reg(inst->arg.reg3x.regb)] % word_bits;
+                exec_state.regs[get_reg(inst->arg.reg3x.regc)] = exec_state.regs[get_reg(inst->arg.reg3x.rega)] << n;
+                break;
+            }
+            case PantheonOpcode::SHR: {
+                word_t n = exec_state.regs[get_reg(inst->arg.reg3x.regb)] % word_bits;
+                exec_state.regs[get_reg(inst->arg.reg3x.regc)] = exec_state.regs[get_reg(inst->arg.reg3x.rega)] >> n;
+                break;
+            }
+            case PantheonOpcode::SAR: {
+                word_t n = exec_state.regs[get_reg(inst->arg.reg3x.regb)] % word_bits;
+                exec_state.regs[get_reg(inst->arg.reg3x.regc)] = (sword_t)exec_state.regs[get_reg(inst->arg.reg3x.rega)] >> n;
+                break;
+            }
             case PantheonOpcode::NOP: // fallthrough
             // anything else is NOP
             default: {}
