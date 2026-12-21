@@ -1,5 +1,6 @@
 #include <cstdlib>
 #include <cstring>
+#include <random>
 #include <pantheon/pantheon.h>
 
 Pantheon::Pantheon() {
@@ -46,6 +47,31 @@ void Pantheon::erase_and_randomize() {
     }
 
     reset();
+}
+
+void Pantheon::mutate(
+    // single instructions
+    double bit_mutate_instrs
+) {
+    bit_mutate_instrs = std::clamp(bit_mutate_instrs, 0.0, 1.0);
+
+    std::random_device randdev;
+    std::mt19937 randgen(randdev());
+    std::uniform_real_distribution<double> distuniform(0.0, 1.0);
+
+    // bit_mutate_instrs
+    for (auto it = funcs.begin(); it != funcs.end(); it++) {
+        for (size_t i = 0; i < it->second.size(); i++) {
+            uint8_t *instr_bytes = (uint8_t *)&it->second[i];
+            for (size_t j = 0; j < sizeof(it->second[i]) * 8; j++) {
+                if (distuniform(randgen) >= bit_mutate_instrs) {
+                    continue;
+                }
+
+                instr_bytes[j / 8] ^= 1 << (j % 8);
+            }
+        }
+    }
 }
 
 void Pantheon::text_in(const char *in) {

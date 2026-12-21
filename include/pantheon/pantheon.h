@@ -19,6 +19,11 @@ public:
 
     void erase_and_randomize();
 
+    void mutate(
+        // single instructions
+        double bit_mutate_instrs
+    );
+
     void text_in(const char *in);
     std::string text_out();
 
