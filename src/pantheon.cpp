@@ -6,6 +6,12 @@ Pantheon::Pantheon() {
     erase_and_randomize();
 }
 
+Pantheon::Pantheon(const Pantheon &other) {
+    funcs = other.funcs;
+
+    reset();
+}
+
 void Pantheon::reset() {
     to_entry();
     memset(exec_state.regs, 0, sizeof(exec_state.regs));

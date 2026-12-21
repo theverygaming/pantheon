@@ -13,6 +13,7 @@
 class Pantheon {
 public:
     Pantheon();
+    Pantheon(const Pantheon &other);
 
     void reset();
 
