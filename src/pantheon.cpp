@@ -446,11 +446,15 @@ void Pantheon::return_push(Pantheon::word_t word) {
 
 bool Pantheon::do_call(word_t func) {
     if (stack_call.size() == max_call_depth) {
+        stack_args.clear();
+        stack_return.clear();
         return false;
     }
 
     auto it = funcs.find(func);
     if (it == funcs.end()) {
+        stack_args.clear();
+        stack_return.clear();
         return false;
     }
 
@@ -472,6 +476,8 @@ bool Pantheon::do_call(word_t func) {
 
 bool Pantheon::do_return() {
     if (stack_call.size() == 0) {
+        stack_return.clear();
+        stack_args.clear();
         return false;
     }
 
