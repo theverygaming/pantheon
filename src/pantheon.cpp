@@ -14,6 +14,8 @@ void Pantheon::reset() {
     stack_return.clear();
     stack_call.clear();
     memshort.clear();
+    std::queue<char>().swap(buf_text_in); // easiest way to clear a queue apparently
+    buf_text_out.clear();
 }
 
 void Pantheon::to_entry() {
