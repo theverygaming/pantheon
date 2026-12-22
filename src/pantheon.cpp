@@ -249,7 +249,10 @@ unsigned long Pantheon::run(unsigned long n) {
             }
             case PantheonOpcode::SAR: {
                 word_t n = exec_state.regs[get_reg(inst->arg.reg3x.regb)] % word_bits;
-                exec_state.regs[get_reg(inst->arg.reg3x.regc)] = (sword_t)exec_state.regs[get_reg(inst->arg.reg3x.rega)] >> n;
+                // Source - https://stackoverflow.com/a/76495064
+                // Posted by Kevin H. Patterson, modified by community. See post 'Timeline' for change history
+                // Retrieved 2026-12-22, License - CC BY-SA 4.0
+                exec_state.regs[get_reg(inst->arg.reg3x.regc)] = (exec_state.regs[get_reg(inst->arg.reg3x.rega)] >> n) | -((exec_state.regs[get_reg(inst->arg.reg3x.rega)] & (1llu << (word_bits - 1))) >> n);
                 break;
             }
             case PantheonOpcode::MOD: {
