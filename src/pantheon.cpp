@@ -102,24 +102,16 @@ void Pantheon::mutate(
     }
 
     // remove_funcs
-    for (auto it = funcs.begin(); it != funcs.end();) {
-        // do not remove any if only one left!
-        if (funcs.size() <= 1) {
-            break;
-        }
-
-        if (distuniform(randgen) < remove_funcs) {
-            it = funcs.erase(it);
-        } else {
-            it++;
-        }
+    // do not remove any if only one left!
+    if (funcs.size() > 1 && distuniform(randgen) < remove_funcs) {
+        size_t idx = std::uniform_int_distribution<size_t>{0, funcs.size() - 1}(randgen);
+        funcs.erase(std::next(funcs.begin(), idx));
     }
 
     // dupe_funcs
-    for (auto it = funcs.begin(); it != funcs.end(); it++) {
-        if (distuniform(randgen) < dupe_funcs) {
-            funcs[gen_func_id()] = it->second;
-        }
+    if (distuniform(randgen) < dupe_funcs) {
+        size_t idx = std::uniform_int_distribution<size_t>{0, funcs.size() - 1}(randgen);
+        funcs[gen_func_id()] = std::next(funcs.begin(), idx)->second;
     }
 
     std::geometric_distribution<size_t> secsize(0.5);

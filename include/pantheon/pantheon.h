@@ -23,8 +23,8 @@ public:
     void mutate(
         // functions
         double add_funcs, // probability one random function will be added
-        double remove_funcs, // probablity per-function that it will be removed
-        double dupe_funcs, // probablity per-function that it will be duplicated
+        double remove_funcs, // probablity one random function will be removed
+        double dupe_funcs, // probablity one random function will be duplicated
         // groups of instructions (which is most likely the size of 1, so single instrs)
         double add_sections, // probability per-function one new section will be added
         double remove_sections, // probability per-function one section will be removed
