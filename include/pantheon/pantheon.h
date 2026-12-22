@@ -22,17 +22,17 @@ public:
 
     void mutate(
         // functions
-        double add_funcs=0.5,
-        double remove_funcs=0.5,
-        double dupe_funcs=0.5,
-        // groups of instructions (which might go down to the size of 1, so single instrs)
-        double add_sections=0.5,
-        double remove_sections=0.5,
-        double dupe_sections=0.5,
-        double swap_sections=0.5,
-        double move_sections=0.5,
+        double add_funcs, // probability one random function will be added
+        double remove_funcs, // probablity per-function that it will be removed
+        double dupe_funcs, // probablity per-function that it will be duplicated
+        // groups of instructions (which is most likely the size of 1, so single instrs)
+        double add_sections, // probability per-function one new section will be added
+        double remove_sections, // probability per-function one section will be removed
+        double dupe_sections, // probability per-function one section will be duplicated
+        double swap_sections, // probability per-function one section will be swapped with another
+        double move_sections, // probability per-function one section will be moved to another spot within the same function
         // single instructions
-        double bit_mutate_instrs=1.0e-8
+        double bit_mutate_instrs // probability per-bit (in each instr in each function) that it will flip (note that depending on the opcode there's a lot of inactive bits, but if the opcode flips they may become active)
     );
 
     void text_in(const char *in);
