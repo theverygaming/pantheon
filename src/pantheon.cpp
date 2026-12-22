@@ -368,7 +368,7 @@ unsigned long Pantheon::run(unsigned long n) {
             case PantheonOpcode::TIN: {
                 word_t val = 0;
                 for (size_t i = 0; !buf_text_in.empty() && i < word_bits; i += 8) {
-                    word_t x = buf_text_in.front();
+                    word_t x = (uint8_t)buf_text_in.front();
                     buf_text_in.pop();
                     val |= x << i;
                 }
