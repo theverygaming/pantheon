@@ -25,6 +25,12 @@ public:
         double add_funcs=0.5,
         double remove_funcs=0.5,
         double dupe_funcs=0.5,
+        // groups of instructions (which might go down to the size of 1, so single instrs)
+        double add_sections=0.5,
+        double remove_sections=0.5,
+        double dupe_sections=0.5,
+        double swap_sections=0.5,
+        double move_sections=0.5,
         // single instructions
         double bit_mutate_instrs=1.0e-8
     );

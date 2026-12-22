@@ -58,12 +58,23 @@ void Pantheon::mutate(
     double add_funcs,
     double remove_funcs,
     double dupe_funcs,
+    // groups of instructions (which might go down to the size of 1, so single instrs)
+    double add_sections,
+    double remove_sections,
+    double dupe_sections,
+    double swap_sections,
+    double move_sections,
     // single instructions
     double bit_mutate_instrs
 ) {
     add_funcs = std::clamp(add_funcs, 0.0, 1.0);
     remove_funcs = std::clamp(remove_funcs, 0.0, 1.0);
     dupe_funcs = std::clamp(dupe_funcs, 0.0, 1.0);
+    add_sections = std::clamp(add_sections, 0.0, 1.0);
+    remove_sections = std::clamp(remove_sections, 0.0, 1.0);
+    dupe_sections = std::clamp(dupe_sections, 0.0, 1.0);
+    swap_sections = std::clamp(swap_sections, 0.0, 1.0);
+    move_sections = std::clamp(move_sections, 0.0, 1.0);
     bit_mutate_instrs = std::clamp(bit_mutate_instrs, 0.0, 1.0);
 
     std::uniform_real_distribution<double> distuniform(0.0, 1.0);
@@ -108,6 +119,94 @@ void Pantheon::mutate(
     for (auto it = funcs.begin(); it != funcs.end(); it++) {
         if (distuniform(randgen) < dupe_funcs) {
             funcs[gen_func_id()] = it->second;
+        }
+    }
+
+    std::geometric_distribution<size_t> secsize(0.5);
+    std::uniform_int_distribution<uint8_t> randb(0, 255);
+    // add_sections
+    for (auto it = funcs.begin(); it != funcs.end(); it++) {
+        if (distuniform(randgen) >= add_sections) {
+            continue;
+        }
+        size_t n = secsize(randgen) + 1;
+        size_t idx = std::uniform_int_distribution<size_t>{0, it->second.size()}(randgen);
+
+        it->second.insert(it->second.begin() + idx, n, {});
+
+        for (size_t i = idx; i < idx + n; i++) {
+            for (size_t j = 0; j < sizeof(it->second[i]); j++) {
+                ((uint8_t *)&it->second[i])[j] = randb(randgen);
+            }
+        }
+    }
+
+    // remove_sections
+    for (auto it = funcs.begin(); it != funcs.end(); it++) {
+        if (distuniform(randgen) >= remove_sections) {
+            continue;
+        }
+        size_t n = std::min(secsize(randgen) + 1, it->second.size());
+        // if the func would be empty after we remove we won't!
+        if (it->second.size() - n == 0) {
+            continue;
+        }
+        size_t idx = std::uniform_int_distribution<size_t>{0, it->second.size() - n}(randgen);
+        it->second.erase(it->second.begin() + idx, it->second.begin() + idx + n);
+    }
+
+    // dupe_sections
+    for (auto it = funcs.begin(); it != funcs.end(); it++) {
+        if (distuniform(randgen) >= dupe_sections) {
+            continue;
+        }
+        size_t n = std::min(secsize(randgen) + 1, it->second.size());
+        size_t idxsrc = std::uniform_int_distribution<size_t>{0, it->second.size() - n}(randgen);
+        size_t idxdst = std::uniform_int_distribution<size_t>{0, it->second.size()}(randgen);
+
+        std::vector src(it->second.begin() + idxsrc, it->second.begin() + idxsrc + n);
+        it->second.insert(it->second.begin() + idxdst, src.begin(), src.end());
+    }
+
+    // swap_sections
+    for (auto it = funcs.begin(); it != funcs.end(); it++) {
+        if (distuniform(randgen) >= swap_sections) {
+            continue;
+        }
+        size_t n = std::min(secsize(randgen) + 1, it->second.size());
+        size_t idxa = std::uniform_int_distribution<size_t>{0, it->second.size() - n}(randgen);
+        size_t idxb = std::uniform_int_distribution<size_t>{0, it->second.size() - n}(randgen);
+        // fuck this :3
+        if (idxa == idxb) {
+            continue;
+        }
+        if (idxb < idxa) {
+            size_t tmp = idxb;
+            idxb = idxa;
+            idxa = tmp;
+        }
+        n = std::min(n, idxb - idxa); // prevent overlap
+
+        std::swap_ranges(it->second.begin() + idxa, it->second.begin() + idxa + n, it->second.begin() + idxb);
+    }
+
+    // move_sections
+    for (auto it = funcs.begin(); it != funcs.end(); it++) {
+        if (distuniform(randgen) >= move_sections) {
+            continue;
+        }
+        size_t n = std::min(secsize(randgen) + 1, it->second.size());
+        size_t idxsrc = std::uniform_int_distribution<size_t>{0, it->second.size() - n}(randgen);
+        size_t idxdst = std::uniform_int_distribution<size_t>{0, it->second.size() - n}(randgen);
+        // fuck this :3
+        if (idxsrc == idxdst) {
+            continue;
+        }
+
+        if (idxsrc > idxdst) {
+            std::rotate(it->second.begin() + idxdst, it->second.begin() + idxsrc, it->second.begin() + idxsrc + n);
+        } else {
+            std::rotate(it->second.begin() + idxsrc, it->second.begin() + idxsrc + n, it->second.begin() + idxdst + n);
         }
     }
 
