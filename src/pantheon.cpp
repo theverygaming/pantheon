@@ -1,6 +1,5 @@
 #include <cstdlib>
 #include <cstring>
-#include <random>
 #include <pantheon/pantheon.h>
 
 Pantheon::Pantheon() {
@@ -31,33 +30,86 @@ void Pantheon::to_entry() {
     exec_state.ip = 0;
 }
 
+void Pantheon::insert_rand_func(funcid_t id) {
+    funcs[id] = {};
+    int ninstrs = std::uniform_int_distribution<int>{1, 1000}(randgen);
+    std::uniform_int_distribution<uint8_t> randb(0, 255);
+    for (int i = 0; i < ninstrs; i++) {
+        struct instr inst;
+        for (size_t j = 0; j < sizeof(inst); j++) {
+            ((uint8_t *)&inst)[j] = randb(randgen);
+        }
+        funcs[id].push_back(inst);
+    }
+}
+
 void Pantheon::erase_and_randomize() {
     funcs.clear();
-    int nfuncs = (rand() % 10) + 1;
+    int nfuncs = std::uniform_int_distribution<int>{1, 10}(randgen);
     for (int i = 0; i < nfuncs; i++) {
-        funcs[i] = {};
-        int ninstrs = (rand() % 1000) + 1;
-        for (int j = 0; j < ninstrs; j++) {
-            struct instr inst;
-            for (size_t k = 0; k < sizeof(inst); k++) {
-                ((unsigned char *)&inst)[k] = rand();
-            }
-            funcs[i].push_back(inst);
-        }
+        insert_rand_func(i);
     }
 
     reset();
 }
 
 void Pantheon::mutate(
+    // functions
+    double add_funcs,
+    double remove_funcs,
+    double dupe_funcs,
     // single instructions
     double bit_mutate_instrs
 ) {
+    add_funcs = std::clamp(add_funcs, 0.0, 1.0);
+    remove_funcs = std::clamp(remove_funcs, 0.0, 1.0);
+    dupe_funcs = std::clamp(dupe_funcs, 0.0, 1.0);
     bit_mutate_instrs = std::clamp(bit_mutate_instrs, 0.0, 1.0);
 
-    std::random_device randdev;
-    std::mt19937 randgen(randdev());
     std::uniform_real_distribution<double> distuniform(0.0, 1.0);
+
+    auto gen_func_id = [this](){
+        // find the first available id, prefer filling gaps
+        // goes down to look for gaps and takes the first gap it can find, if
+        // none found choose highest id + 1
+        funcid_t curr = funcs.rbegin()->first;
+        for (auto it = funcs.rbegin(); it != funcs.rend(); it++) {
+            if (it->first != curr) {
+                return curr;
+            }
+            if (curr == 0) {
+                break;
+            }
+            curr--;
+        }
+        return funcs.rbegin()->first + 1;
+    };
+
+    // add_funcs
+    if (distuniform(randgen) < add_funcs) {
+        insert_rand_func(gen_func_id());
+    }
+
+    // remove_funcs
+    for (auto it = funcs.begin(); it != funcs.end();) {
+        // do not remove any if only one left!
+        if (funcs.size() <= 1) {
+            break;
+        }
+
+        if (distuniform(randgen) < remove_funcs) {
+            it = funcs.erase(it);
+        } else {
+            it++;
+        }
+    }
+
+    // dupe_funcs
+    for (auto it = funcs.begin(); it != funcs.end(); it++) {
+        if (distuniform(randgen) < dupe_funcs) {
+            funcs[gen_func_id()] = it->second;
+        }
+    }
 
     // bit_mutate_instrs
     for (auto it = funcs.begin(); it != funcs.end(); it++) {
@@ -72,6 +124,9 @@ void Pantheon::mutate(
             }
         }
     }
+
+    // after mutate we MUST always reset (the start fn could have been deleted)
+    reset();
 }
 
 void Pantheon::text_in(const char *in) {

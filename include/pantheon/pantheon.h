@@ -8,6 +8,7 @@
 #include <optional>
 #include <string>
 #include <queue>
+#include <random>
 #include <pantheon/pantheon_opcodes.h>
 
 class Pantheon {
@@ -20,8 +21,12 @@ public:
     void erase_and_randomize();
 
     void mutate(
+        // functions
+        double add_funcs=0.5,
+        double remove_funcs=0.5,
+        double dupe_funcs=0.5,
         // single instructions
-        double bit_mutate_instrs
+        double bit_mutate_instrs=1.0e-8
     );
 
     void text_in(const char *in);
@@ -30,9 +35,13 @@ public:
     // if this returns != 0 the VM got stuck (with return value of n given instructions remaining).
     unsigned long run(unsigned long n);
 private:
+    std::random_device randdev;
+    std::mt19937 randgen{randdev()};
+
     static const size_t word_bits = 64;
     typedef uint64_t word_t;
     typedef int64_t sword_t;
+    typedef unsigned int funcid_t;
 
     struct instr {
         PantheonOpcode opc;
@@ -60,7 +69,7 @@ private:
         size_t ip;
     };
 
-    std::map<unsigned int, std::vector<struct instr>> funcs;
+    std::map<funcid_t, std::vector<struct instr>> funcs;
 
     static const size_t n_regs = 8;
     static const size_t max_call_depth = 1000;
@@ -79,6 +88,8 @@ private:
     } exec_state;
 
     void to_entry();
+
+    void insert_rand_func(funcid_t id);
 
     size_t get_value_stack_base_offset();
 
