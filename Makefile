@@ -1,4 +1,5 @@
 CXXFILES = src/main.cpp src/pantheon.cpp
+HEADERS = include/pantheon/pantheon_opcodes.h include/pantheon/pantheon.h
 CXXFLAGS = -Wall -Wpedantic
 
 OBJS = $(addsuffix .o, $(basename $(CXXFILES)))
@@ -9,7 +10,7 @@ all: pantheon
 pantheon: $(OBJS)
 	$(CXX) -o $@ $(OBJS) $(LDFLAGS)
 
-%.o: %.cpp
+%.o: %.cpp $(HEADERS)
 	$(CXX) -I include/ -o $@ -c $< $(CXXFLAGS)
 
 clean:
