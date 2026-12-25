@@ -85,6 +85,8 @@ private:
     static const size_t max_args_stack_depth = 10;
     static const size_t max_return_stack_depth = 10;
 
+    static const size_t max_fn_size = 500;
+
     inline size_t get_reg(uint8_t regn) {
         return regn % n_regs;
     }

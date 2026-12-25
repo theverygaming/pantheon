@@ -36,7 +36,7 @@ void Pantheon::to_entry() {
 
 void Pantheon::insert_rand_func(std::mt19937 &randgen, funcid_t id) {
     funcs[id] = {};
-    int ninstrs = std::uniform_int_distribution<int>{1, 1000}(randgen);
+    int ninstrs = std::uniform_int_distribution<int>{1, max_fn_size}(randgen);
     std::uniform_int_distribution<uint8_t> randb(0, 255);
     for (int i = 0; i < ninstrs; i++) {
         struct instr inst;
@@ -126,6 +126,12 @@ void Pantheon::mutate(
         size_t nm = std::binomial_distribution<size_t>{it->second.size(), add_sections}(randgen);
         for (size_t ip = 0; ip < nm; ip++) {
             size_t n = secsize(randgen) + 1;
+
+            // avoid exceeding max_fn_size
+            if (it->second.size() + n > max_fn_size) {
+                continue;
+            }
+
             size_t idx = std::uniform_int_distribution<size_t>{0, it->second.size()}(randgen);
 
             it->second.insert(it->second.begin() + idx, n, {});
