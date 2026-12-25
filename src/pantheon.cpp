@@ -163,6 +163,12 @@ void Pantheon::mutate(
         size_t nm = std::binomial_distribution<size_t>{it->second.size(), dupe_sections}(randgen);
         for (size_t i = 0; i < nm; i++) {
             size_t n = std::min(secsize(randgen) + 1, it->second.size());
+
+            // avoid exceeding max_fn_size
+            if (it->second.size() + n > max_fn_size) {
+                continue;
+            }
+
             size_t idxsrc = std::uniform_int_distribution<size_t>{0, it->second.size() - n}(randgen);
             size_t idxdst = std::uniform_int_distribution<size_t>{0, it->second.size()}(randgen);
 
