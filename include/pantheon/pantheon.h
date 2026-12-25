@@ -18,22 +18,27 @@ public:
 
     void reset();
 
-    void erase_and_randomize();
+    void erase_and_randomize(std::mt19937 &randgen);
 
     void mutate(
+        std::mt19937 &randgen,
         // functions
         double add_funcs, // probability one random function will be added
         double remove_funcs, // probablity one random function will be removed
         double dupe_funcs, // probablity one random function will be duplicated
         // groups of instructions (which is most likely the size of 1, so single instrs)
-        double add_sections, // probability per-function one new section will be added
-        double remove_sections, // probability per-function one section will be removed
-        double dupe_sections, // probability per-function one section will be duplicated
-        double swap_sections, // probability per-function one section will be swapped with another
-        double move_sections, // probability per-function one section will be moved to another spot within the same function
+        double add_sections, // probability per-instruction one new section will be added
+        double remove_sections, // probability per-instruction one section will be removed
+        double dupe_sections, // probability per-instruction one section will be duplicated
+        double swap_sections, // probability per-instruction one section will be swapped with another
+        double move_sections, // probability per-instruction one section will be moved to another spot within the same function
         // single instructions
         double bit_mutate_instrs // probability per-bit (in each instr in each function) that it will flip (note that depending on the opcode there's a lot of inactive bits, but if the opcode flips they may become active)
     );
+
+    void mutate_default(std::mt19937 &randgen, double multiplier = 1.0); // default mutation parameters, multiplier != 1.0 can be specified to increase/decrease mutation rates in general
+
+    size_t ninstrs();
 
     void text_in(const char *in);
     std::string text_out();
@@ -41,9 +46,6 @@ public:
     // if this returns != 0 the VM got stuck (with return value of n given instructions remaining).
     unsigned long run(unsigned long n);
 private:
-    std::random_device randdev;
-    std::mt19937 randgen{randdev()};
-
     static const size_t word_bits = 64;
     typedef uint64_t word_t;
     typedef int64_t sword_t;
@@ -95,7 +97,7 @@ private:
 
     void to_entry();
 
-    void insert_rand_func(funcid_t id);
+    void insert_rand_func(std::mt19937 &randgen, funcid_t id);
 
     size_t get_value_stack_base_offset();
 
